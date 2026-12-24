@@ -20,7 +20,7 @@ const CONTRIBUTIONS_URL = 'https://ko-fi.com/jamiegoodfellow';
 const LOCALE_MAP = {
   en: 'en-US',
   fr: 'fr',
-  es: 'es',
+  es: 'es-ES',
   de: 'de',
   pt_BR: 'pt-BR',
   ja: 'ja',
