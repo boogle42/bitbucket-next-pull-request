@@ -1,0 +1,98 @@
+{
+  "extName": {
+    "message": "Bitbucket 下一个 PR",
+    "description": "Extension name shown in the browser and stores."
+  },
+  "extShortName": {
+    "message": "下一个 PR",
+    "description": "Short extension name (max 12 characters)."
+  },
+  "extDescription": {
+    "message": "在 Bitbucket 拉取请求页面添加“下一个 PR”按钮，一键跳转到下一个等待您审阅的 PR。",
+    "description": "Extension description shown in the browser and stores (max 132 characters)."
+  },
+  "popupHeading": {
+    "message": "Bitbucket 下一个 PR",
+    "description": "Heading in the toolbar popup."
+  },
+  "popupNextButton": {
+    "message": "下一个 PR",
+    "description": "Button label in the toolbar popup."
+  },
+  "buttonLoadingLabel": {
+    "message": "下一个 PR…",
+    "description": "Nav button label while fetching the review queue."
+  },
+  "buttonLoadingTitle": {
+    "message": "正在获取待审阅列表…",
+    "description": "Nav button tooltip while fetching the review queue."
+  },
+  "buttonReadyLabel": {
+    "message": "下一个 PR →",
+    "description": "Nav button label when ready without a count."
+  },
+  "buttonReadyLabelWithCount": {
+    "message": "下一个 PR → ($COUNT$)",
+    "description": "Nav button label when ready with remaining PR count.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "buttonReadyTitle": {
+    "message": "下一个待审阅的 PR",
+    "description": "Default nav button tooltip when ready."
+  },
+  "buttonReadyTitleOne": {
+    "message": "1 个待审阅 PR。下一个：$URL$",
+    "description": "Tooltip when exactly one PR is awaiting review.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "https://bitbucket.org/my-workspace/my-repo/pull-requests/123"
+      }
+    }
+  },
+  "buttonReadyTitleMany": {
+    "message": "$COUNT$ 个待审阅 PR。下一个：$URL$",
+    "description": "Tooltip when multiple PRs are awaiting review.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "url": {
+        "content": "$2",
+        "example": "https://bitbucket.org/my-workspace/my-repo/pull-requests/123"
+      }
+    }
+  },
+  "buttonEmptyLabel": {
+    "message": "✓ 已全部审阅",
+    "description": "Nav button label when no PRs await review."
+  },
+  "buttonEmptyTitle": {
+    "message": "没有等待您批准的 PR",
+    "description": "Nav button tooltip when no PRs await review."
+  },
+  "buttonErrorLabel": {
+    "message": "下一个 PR ⚠",
+    "description": "Nav button label when the API prefetch fails."
+  },
+  "buttonErrorTitle": {
+    "message": "API 不可用 — 点击将回退到仪表盘页面查找",
+    "description": "Default nav button tooltip when the API prefetch fails."
+  },
+  "buttonErrorTitleWithReason": {
+    "message": "API 不可用 ($REASON$) — 点击将回退到仪表盘页面查找",
+    "description": "Nav button tooltip with failure reason when the API prefetch fails.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "HTTP 403 Forbidden"
+      }
+    }
+  }
+}

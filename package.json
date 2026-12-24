@@ -1,0 +1,23 @@
+{
+  "name": "bitbucket-next-pull-request",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Browser extension that adds a Next PR button to Bitbucket pull request pages to jump straight to the next PR awaiting your review.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chrome": "node scripts/build.mjs chrome",
+    "build:firefox": "node scripts/build.mjs firefox",
+    "icons": "node scripts/icons.mjs",
+    "test": "node --test test/",
+    "package": "npm run build && node scripts/package.mjs",
+    "package:chrome": "npm run build:chrome && node scripts/package.mjs chrome",
+    "package:firefox": "npm run build:firefox && node scripts/package.mjs firefox",
+    "amo:sync": "node scripts/amo.mjs sync",
+    "amo:publish": "npm run package:firefox && node scripts/amo.mjs publish",
+    "cws:status": "node scripts/cws.mjs status",
+    "cws:upload": "npm run package:chrome && node scripts/cws.mjs upload",
+    "cws:publish": "npm run package:chrome && node scripts/cws.mjs publish"
+  }
+}

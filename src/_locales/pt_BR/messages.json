@@ -1,0 +1,98 @@
+{
+  "extName": {
+    "message": "Bitbucket Próximo PR",
+    "description": "Extension name shown in the browser and stores."
+  },
+  "extShortName": {
+    "message": "Próximo PR",
+    "description": "Short extension name (max 12 characters)."
+  },
+  "extDescription": {
+    "message": "Adiciona um botão Próximo PR nas páginas de PR do Bitbucket para ir direto ao próximo PR aguardando sua revisão.",
+    "description": "Extension description shown in the browser and stores (max 132 characters)."
+  },
+  "popupHeading": {
+    "message": "Bitbucket Próximo PR",
+    "description": "Heading in the toolbar popup."
+  },
+  "popupNextButton": {
+    "message": "Próximo PR",
+    "description": "Button label in the toolbar popup."
+  },
+  "buttonLoadingLabel": {
+    "message": "Próximo PR…",
+    "description": "Nav button label while fetching the review queue."
+  },
+  "buttonLoadingTitle": {
+    "message": "Buscando fila de revisão…",
+    "description": "Nav button tooltip while fetching the review queue."
+  },
+  "buttonReadyLabel": {
+    "message": "Próximo PR →",
+    "description": "Nav button label when ready without a count."
+  },
+  "buttonReadyLabelWithCount": {
+    "message": "Próximo PR → ($COUNT$)",
+    "description": "Nav button label when ready with remaining PR count.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "buttonReadyTitle": {
+    "message": "Próximo PR para revisar",
+    "description": "Default nav button tooltip when ready."
+  },
+  "buttonReadyTitleOne": {
+    "message": "1 PR para revisar. Próximo: $URL$",
+    "description": "Tooltip when exactly one PR is awaiting review.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "https://bitbucket.org/my-workspace/my-repo/pull-requests/123"
+      }
+    }
+  },
+  "buttonReadyTitleMany": {
+    "message": "$COUNT$ PRs para revisar. Próximo: $URL$",
+    "description": "Tooltip when multiple PRs are awaiting review.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "url": {
+        "content": "$2",
+        "example": "https://bitbucket.org/my-workspace/my-repo/pull-requests/123"
+      }
+    }
+  },
+  "buttonEmptyLabel": {
+    "message": "✓ Tudo certo",
+    "description": "Nav button label when no PRs await review."
+  },
+  "buttonEmptyTitle": {
+    "message": "Nenhum PR aguardando sua aprovação",
+    "description": "Nav button tooltip when no PRs await review."
+  },
+  "buttonErrorLabel": {
+    "message": "Próximo PR ⚠",
+    "description": "Nav button label when the API prefetch fails."
+  },
+  "buttonErrorTitle": {
+    "message": "API indisponível — o clique usará o painel como alternativa",
+    "description": "Default nav button tooltip when the API prefetch fails."
+  },
+  "buttonErrorTitleWithReason": {
+    "message": "API indisponível ($REASON$) — o clique usará o painel como alternativa",
+    "description": "Nav button tooltip with failure reason when the API prefetch fails.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "HTTP 403 Forbidden"
+      }
+    }
+  }
+}

@@ -1,3 +1,14 @@
+const api = globalThis.browser ?? globalThis.chrome;
+
+function t(key, substitutions, fallback = '') {
+  try {
+    const msg = api?.i18n?.getMessage?.(key, substitutions);
+    return msg || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const CONFIG = {
   PR_LIST_SELECTOR: 'a[data-qa="pull-request-row-link"]',
   REDIRECT_URL: 'https://bitbucket.org/',
@@ -7,14 +18,46 @@ const CONFIG = {
   API_BASE: 'https://bitbucket.org/!api/internal'
 };
 
-// Visual states for the injected Next button. The color makes the API
-// reachability status visible at a glance — green-ish blue = ready,
-// gray = queue clear, red = API failed (click will use the fallback).
+// Visual states for the injected Next PR button. The color makes the API
+// reachability status visible at a glance — blue = ready, gray = loading,
+// green = queue clear, red = API failed (click will use the fallback).
 const BUTTON_STATES = {
-  loading: { bg: '#5E6C84', hover: '#5E6C84', label: 'Next…',     title: 'Fetching review queue…',                                    enabled: true  },
-  ready:   { bg: '#0052CC', hover: '#0065FF', label: 'Next →',    title: 'Next PR to review',                                          enabled: true  },
-  empty:   { bg: '#36B37E', hover: '#36B37E', label: '✓ All clear', title: 'No PRs awaiting your approval',                            enabled: false },
-  error:   { bg: '#DE350B', hover: '#FF5630', label: 'Next ⚠',    title: 'API unavailable — click will fall back to dashboard scrape', enabled: true  }
+  loading: {
+    bg: '#5E6C84',
+    hover: '#5E6C84',
+    enabled: true,
+    labelKey: 'buttonLoadingLabel',
+    labelFallback: 'Next PR…',
+    titleKey: 'buttonLoadingTitle',
+    titleFallback: 'Fetching review queue…'
+  },
+  ready: {
+    bg: '#0052CC',
+    hover: '#0065FF',
+    enabled: true,
+    labelKey: 'buttonReadyLabel',
+    labelFallback: 'Next PR →',
+    titleKey: 'buttonReadyTitle',
+    titleFallback: 'Next PR to review'
+  },
+  empty: {
+    bg: '#36B37E',
+    hover: '#36B37E',
+    enabled: false,
+    labelKey: 'buttonEmptyLabel',
+    labelFallback: '✓ All clear',
+    titleKey: 'buttonEmptyTitle',
+    titleFallback: 'No PRs awaiting your approval'
+  },
+  error: {
+    bg: '#DE350B',
+    hover: '#FF5630',
+    enabled: true,
+    labelKey: 'buttonErrorLabel',
+    labelFallback: 'Next PR ⚠',
+    titleKey: 'buttonErrorTitle',
+    titleFallback: 'API unavailable — click will fall back to dashboard scrape'
+  }
 };
 
 // Extension button container ID to avoid duplicates
@@ -75,7 +118,7 @@ function waitForReviewablePRLink(timeoutMs) {
 }
 
 /**
- * Applies a BUTTON_STATES preset (color, label, tooltip, enabled) to the Next button.
+ * Applies a BUTTON_STATES preset (color, label, tooltip, enabled) to the Next PR button.
  * `extras.href` stores the prefetched target URL; `extras.title` overrides the tooltip.
  */
 function setNextButtonState(button, state, extras) {
@@ -83,8 +126,10 @@ function setNextButtonState(button, state, extras) {
   if (!cfg) return;
   // The `ready` state appends a count badge so the user can see how many PRs are left.
   const count = extras && typeof extras.count === 'number' ? extras.count : null;
-  button.textContent = (state === 'ready' && count !== null) ? `Next → (${count})` : cfg.label;
-  button.title = (extras && extras.title) || cfg.title;
+  button.textContent = (state === 'ready' && count !== null)
+    ? t('buttonReadyLabelWithCount', [String(count)], `Next PR → (${count})`)
+    : t(cfg.labelKey, undefined, cfg.labelFallback);
+  button.title = (extras && extras.title) || t(cfg.titleKey, undefined, cfg.titleFallback);
   button.style.backgroundColor = cfg.bg;
   button.style.cursor = cfg.enabled ? 'pointer' : 'not-allowed';
   button.style.opacity = cfg.enabled ? '1' : '0.85';
@@ -109,18 +154,21 @@ async function prefetchNextPR(button) {
   try {
     const { href, count } = await fetchNextReviewablePRUrl();
     if (href) {
-      setNextButtonState(button, 'ready', {
-        href,
-        count,
-        title: `${count} PR${count === 1 ? '' : 's'} to review. Next: ${href}`
-      });
+      const title = count === 1
+        ? t('buttonReadyTitleOne', [href], `1 PR to review. Next: ${href}`)
+        : t('buttonReadyTitleMany', [String(count), href], `${count} PRs to review. Next: ${href}`);
+      setNextButtonState(button, 'ready', { href, count, title });
     } else {
       setNextButtonState(button, 'empty');
     }
   } catch (e) {
     console.warn(`⚠️ Prefetch failed: ${e.message}. Click will use dashboard fallback.`);
     setNextButtonState(button, 'error', {
-      title: `API unavailable (${e.message}) — click will fall back to dashboard scrape`
+      title: t(
+        'buttonErrorTitleWithReason',
+        [e.message],
+        `API unavailable (${e.message}) — click will fall back to dashboard scrape`
+      )
     });
   }
 }
@@ -144,7 +192,7 @@ async function handleNextClick(event) {
 }
 
 /**
- * Creates a Next button element
+ * Creates a Next PR button element
  */
 function createNextButton() {
   const nextButton = document.createElement('button');
@@ -180,7 +228,7 @@ function createNextButton() {
 }
 
 /**
- * Creates and injects the "Next" button into the top navigation bar after "Create"
+ * Creates and injects the "Next PR" button into the top navigation bar after "Create"
  */
 function injectNextButton() {
   // Only run on PR detail pages
@@ -210,7 +258,7 @@ function injectNextButton() {
 
   // Find the container that holds the Create button (usually a nav bar or header)
   let createButtonContainer = createButton.parentElement;
-  
+
   // Look for navigation container patterns
   const navContainer = createButton.closest('nav') ||
                        createButton.closest('header') ||
@@ -222,7 +270,7 @@ function injectNextButton() {
     createButtonContainer = navContainer;
   }
 
-  // Create and insert the Next button after Create
+  // Create and insert the Next PR button after Create
   const nextButton = createNextButton();
 
   // Nav-bar layout tweak: margin-left instead of right. Re-apply the state
@@ -247,7 +295,7 @@ function injectNextButton() {
     createButton.parentElement.appendChild(nextButton);
   }
 
-  console.log('✅ Injected Next button into top navigation bar');
+  console.log('✅ Injected Next PR button into top navigation bar');
 
   // Fire-and-forget prefetch so the user sees API status immediately.
   prefetchNextPR(nextButton);
@@ -282,7 +330,7 @@ function getWorkspaceSlugFromUrl() {
 /**
  * Returns the canonical href of the PR detail page we're currently on
  * (workspace + repo + id, no query/hash). Used to exclude the current PR
- * from candidates — otherwise "Next" lands on itself, since the user
+ * from candidates — otherwise "Next PR" lands on itself, since the user
  * hasn't approved it yet.
  */
 function getCurrentPRHref() {
@@ -424,7 +472,7 @@ function checkAutoNavigate() {
     });
 }
 
-// Initialize: Wait for page to load, then inject the Next button
+// Initialize: Wait for page to load, then inject the Next PR button
 function initialize() {
   if (isPRDetailPage()) {
     // Only inject button on PR detail pages
@@ -445,13 +493,13 @@ if (document.readyState === 'loading') {
 
 // Listen for messages from popup
 try {
-  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
-    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (api?.runtime?.onMessage) {
+    api.runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (request.action === 'goToNextPR') {
         goToNextPR();
         sendResponse({ success: true });
       }
-      return true; // Keep the message channel open for async response
+      return false;
     });
   }
 } catch (e) {
@@ -481,11 +529,11 @@ function checkAndInjectIfNeeded() {
     return; // Too soon since last check
   }
 
-  // Simple check: see if Next button already exists
+  // Simple check: see if Next PR button already exists
   if (document.querySelector('[data-pr-automator-next="true"]')) {
     return; // Already exists, no need to inject
   }
-  
+
   // Check if Create button exists (required for injection)
   const createButton = document.querySelector('button[aria-label*="Create"]') ||
                        document.querySelector('button[aria-label*="create"]') ||
@@ -493,12 +541,12 @@ function checkAndInjectIfNeeded() {
                          const text = (btn.textContent || btn.innerText || '').trim().toLowerCase();
                          return text === 'create' || text.includes('create');
                        });
-  
+
   if (!createButton) {
     return; // Create button not found yet
   }
-  
-  // Inject the Next button
+
+  // Inject the Next PR button
   lastCheckTime = now;
   isInjecting = true;
   injectNextButton();
@@ -521,14 +569,14 @@ const observer = new MutationObserver((mutations) => {
     return;
   }
 
-  // Only process if buttons were added or if Next button was removed
+  // Only process if buttons were added or if Next PR button was removed
   let hasRelevantChanges = false;
-  
-  // Check if Next button was removed
+
+  // Check if Next PR button was removed
   if (!document.querySelector('[data-pr-automator-next="true"]')) {
     hasRelevantChanges = true;
   }
-  
+
   // Or check if buttons were added (might be Create button appearing)
   if (!hasRelevantChanges) {
     for (const mutation of mutations) {
