@@ -21,7 +21,8 @@ Bitbucket Next Pull Request adds a compact Next PR button right next to Bitbucke
 
 WHAT IT DOES
 • Shows your remaining review count directly on the button: Next PR → (N).
-• One click jumps directly to the next open, non-draft pull request awaiting your review (most recently updated first, excluding the PR you're already viewing).
+• One click advances round-robin to the next open, non-draft pull request awaiting your review (most recently updated first, wrapping around at the end so skipped PRs don't repeat).
+• Appears on the Bitbucket workspace overview/home page as well as pull request pages.
 • Turns green (✓ All clear) when your review queue is empty.
 • Uses Bitbucket's same-origin internal overview endpoint with automatic fallback to the overview dashboard if the endpoint is unavailable.
 • Includes a toolbar popup with a Next PR button that works from any Bitbucket tab (or opens Bitbucket if you're elsewhere).

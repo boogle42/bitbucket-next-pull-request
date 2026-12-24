@@ -1,4 +1,10 @@
 const api = globalThis.browser ?? globalThis.chrome;
+const {
+  getWorkspaceSlugFromPath,
+  isWorkspacePath,
+  isPRDetailUrl,
+  selectNextReviewablePR
+} = globalThis.BitbucketNextPRQueue;
 
 function t(key, substitutions, fallback = '') {
   try {
@@ -65,11 +71,19 @@ const EXTENSION_BUTTONS_ID = 'pr-automator-next-button';
 
 /**
  * Checks if the current URL is a PR detail page
- * Pattern: https://bitbucket.org/.../pull-requests/...
+ * Pattern: https://bitbucket.org/{workspace}/{repo}/pull-requests/{id}
  * Example: https://bitbucket.org/my-workspace/my-repo/pull-requests/123
  */
 function isPRDetailPage() {
-  return window.location.href.match(/bitbucket\.org\/.+\/pull-requests\/.+/);
+  return isPRDetailUrl(window.location.href);
+}
+
+/**
+ * Checks if the current URL is inside a Bitbucket workspace (overview/home,
+ * repo, PR list, or PR detail page).
+ */
+function isWorkspacePage() {
+  return isWorkspacePath(window.location.pathname);
 }
 
 /**
@@ -231,8 +245,8 @@ function createNextButton() {
  * Creates and injects the "Next PR" button into the top navigation bar after "Create"
  */
 function injectNextButton() {
-  // Only run on PR detail pages
-  if (!isPRDetailPage()) {
+  // Only run on Bitbucket workspace pages
+  if (!isWorkspacePage()) {
     return;
   }
 
@@ -318,24 +332,10 @@ function getCurrentUserUuid() {
 }
 
 /**
- * Derives the workspace slug from the current URL. PR detail pages are
- * `bitbucket.org/{workspace}/{repo}/pull-requests/{id}` — the first segment
- * is the workspace slug, which is what overview-view-state expects.
+ * Derives the workspace slug from the current URL pathname.
  */
 function getWorkspaceSlugFromUrl() {
-  const m = window.location.pathname.match(/^\/([^\/]+)/);
-  return m ? m[1] : null;
-}
-
-/**
- * Returns the canonical href of the PR detail page we're currently on
- * (workspace + repo + id, no query/hash). Used to exclude the current PR
- * from candidates — otherwise "Next PR" lands on itself, since the user
- * hasn't approved it yet.
- */
-function getCurrentPRHref() {
-  const m = window.location.href.match(/^(https:\/\/bitbucket\.org\/[^\/]+\/[^\/]+\/pull-requests\/\d+)/);
-  return m ? m[1] : null;
+  return getWorkspaceSlugFromPath(window.location.pathname);
 }
 
 /**
@@ -399,32 +399,15 @@ async function fetchNextReviewablePRUrl() {
     : [];
   console.log(`📡 API returned ${reviewing.length} PR(s) in "${workspace}" reviewing bucket`);
 
-  const currentHref = getCurrentPRHref();
-  const candidates = reviewing.filter(pr => {
-    if (pr.draft) return false;
-    if (pr.state && pr.state !== 'OPEN') return false; // belt-and-braces — endpoint should already exclude
-    // Skip the current PR: the user is already on it, so it's never "next".
-    const href = pr.links && pr.links.html && pr.links.html.href;
-    if (currentHref && href === currentHref) return false;
-    const me = (pr.participants || []).find(p => p.user && p.user.uuid === myUuid);
-    if (!me) return false;
-    if (me.role !== 'REVIEWER') return false;
-    if (me.approved) return false;
-    if (me.state === 'approved' || me.state === 'changes_requested') return false;
-    return true;
-  });
+  const { next, href, count } = selectNextReviewablePR(reviewing, myUuid, window.location.href);
 
-  if (!candidates.length) {
+  if (!next || !href) {
     console.log('📡 No PRs require my approval — queue is clear');
     return { href: null, count: 0 };
   }
 
-  // Match dashboard ordering: most-recently-updated first.
-  candidates.sort((a, b) => String(b.updated_on || '').localeCompare(String(a.updated_on || '')));
-  const next = candidates[0];
-  const href = (next.links && next.links.html && next.links.html.href) || null;
-  console.log(`📡 ${candidates.length} PR(s) to review. Next: #${next.id} "${next.title}" → ${href}`);
-  return { href, count: candidates.length };
+  console.log(`📡 ${count} other PR(s) to review. Next: #${next.id} "${next.title}" → ${href}`);
+  return { href, count };
 }
 
 /**
@@ -474,12 +457,12 @@ function checkAutoNavigate() {
 
 // Initialize: Wait for page to load, then inject the Next PR button
 function initialize() {
-  if (isPRDetailPage()) {
-    // Only inject button on PR detail pages
-    injectNextButton();
-  } else {
-    // On overview page, check if we should auto-navigate
+  if (!isPRDetailPage()) {
+    // On overview/non-PR page, check if we should auto-navigate
     checkAutoNavigate();
+  }
+  if (isWorkspacePage()) {
+    injectNextButton();
   }
 }
 
@@ -514,8 +497,8 @@ const MIN_CHECK_INTERVAL = 2000; // Minimum 2 seconds between checks
 
 // Efficient check function that only runs when needed
 function checkAndInjectIfNeeded() {
-  // Only run on PR detail pages
-  if (!isPRDetailPage()) {
+  // Only run on Bitbucket workspace pages
+  if (!isWorkspacePage()) {
     return;
   }
 
@@ -559,8 +542,8 @@ function checkAndInjectIfNeeded() {
 // Watch for DOM changes (Bitbucket is a SPA, so buttons may appear dynamically)
 // Use a more efficient approach: only check when buttons are actually added
 const observer = new MutationObserver((mutations) => {
-  // Only run on PR detail pages
-  if (!isPRDetailPage()) {
+  // Only run on Bitbucket workspace pages
+  if (!isWorkspacePage()) {
     return;
   }
 
@@ -598,17 +581,17 @@ const observer = new MutationObserver((mutations) => {
       clearTimeout(injectTimeout);
     }
     injectTimeout = setTimeout(() => {
-      // Double-check we're still on a PR page before injecting
-      if (isPRDetailPage()) {
+      // Double-check we're still on a workspace page before injecting
+      if (isWorkspacePage()) {
         checkAndInjectIfNeeded();
       }
     }, 1000); // 1 second debounce
   }
 });
 
-// Only observe when on a PR detail page
+// Only observe when on a Bitbucket workspace page
 function startObserving() {
-  if (isPRDetailPage()) {
+  if (isWorkspacePage()) {
     observer.observe(document.body, {
       childList: true,
       subtree: true,
@@ -617,7 +600,7 @@ function startObserving() {
     });
     // Initial injection after a delay
     setTimeout(() => {
-      if (isPRDetailPage()) {
+      if (isWorkspacePage()) {
         checkAndInjectIfNeeded();
       }
     }, 1000);
@@ -629,7 +612,7 @@ function startObserving() {
 // Start observing on page load
 startObserving();
 
-// Re-check when URL changes (for SPA navigation) - but less frequently
+// Re-check when URL changes (for SPA navigation)
 let lastUrl = window.location.href;
 setInterval(() => {
   const currentUrl = window.location.href;
@@ -637,11 +620,15 @@ setInterval(() => {
     lastUrl = currentUrl;
     observer.disconnect();
     startObserving();
-    // The button persists across SPA navigations but its cached target is now
-    // stale (we just navigated to the PR it pointed to). Re-prefetch.
     const existingBtn = document.querySelector('[data-pr-automator-next="true"]');
-    if (existingBtn && isPRDetailPage()) {
+    if (!isWorkspacePage()) {
+      if (existingBtn) existingBtn.remove();
+      return;
+    }
+    // The button persists across SPA navigations but its cached target is now
+    // stale (we moved to a different PR or workspace page). Re-prefetch.
+    if (existingBtn) {
       prefetchNextPR(existingBtn);
     }
   }
-}, 2000); // Check URL every 2 seconds instead of 1
+}, 500);
