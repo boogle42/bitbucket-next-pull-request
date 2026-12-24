@@ -15,6 +15,23 @@ function t(key, substitutions, fallback = '') {
   }
 }
 
+// Page-lifecycle and in-flight request state so navigation/unload aborts
+// never surface as spurious "Failed to fetch" extension errors.
+let isPageUnloading = false;
+let isNavigating = false;
+let inFlightPrefetch = null;
+
+function handlePageUnload() {
+  isPageUnloading = true;
+  if (inFlightPrefetch) {
+    inFlightPrefetch.controller.abort();
+    inFlightPrefetch = null;
+  }
+}
+
+window.addEventListener('beforeunload', handlePageUnload);
+window.addEventListener('pagehide', handlePageUnload);
+
 const CONFIG = {
   PR_LIST_SELECTOR: 'a[data-qa="pull-request-row-link"]',
   REDIRECT_URL: 'https://bitbucket.org/',
@@ -153,8 +170,14 @@ function setNextButtonState(button, state, extras) {
   button.dataset.hoverColor = cfg.hover;
   if (extras && extras.href) {
     button.dataset.nextHref = extras.href;
+    if (extras.prefetchedForUrl) {
+      button.dataset.prefetchedForUrl = extras.prefetchedForUrl;
+    } else {
+      delete button.dataset.prefetchedForUrl;
+    }
   } else {
     delete button.dataset.nextHref;
+    delete button.dataset.prefetchedForUrl;
   }
 }
 
@@ -163,20 +186,39 @@ function setNextButtonState(button, state, extras) {
  * and on every SPA URL change so the cached target stays fresh as the user reviews.
  */
 async function prefetchNextPR(button) {
-  if (!button) return;
+  if (!button || isPageUnloading) return;
+
+  if (inFlightPrefetch) {
+    inFlightPrefetch.controller.abort();
+    inFlightPrefetch = null;
+  }
+
+  const controller = new AbortController();
+  const targetUrl = window.location.href;
   setNextButtonState(button, 'loading');
+
+  const promise = fetchNextReviewablePRUrl(controller.signal);
+  const entry = { url: targetUrl, controller, promise };
+  inFlightPrefetch = entry;
+
   try {
-    const { href, count } = await fetchNextReviewablePRUrl();
+    const { href, count } = await promise;
+    if (isPageUnloading || controller.signal.aborted || window.location.href !== targetUrl) {
+      return;
+    }
     if (href) {
       const title = count === 1
         ? t('buttonReadyTitleOne', [href], `1 PR to review. Next: ${href}`)
         : t('buttonReadyTitleMany', [String(count), href], `${count} PRs to review. Next: ${href}`);
-      setNextButtonState(button, 'ready', { href, count, title });
+      setNextButtonState(button, 'ready', { href, count, title, prefetchedForUrl: targetUrl });
     } else {
       setNextButtonState(button, 'empty');
     }
   } catch (e) {
-    console.warn(`⚠️ Prefetch failed: ${e.message}. Click will use dashboard fallback.`);
+    if (isPageUnloading || controller.signal.aborted || e?.name === 'AbortError') {
+      return;
+    }
+    console.info(`⚠️ Prefetch failed: ${e.message}. Click will use dashboard fallback.`);
     setNextButtonState(button, 'error', {
       title: t(
         'buttonErrorTitleWithReason',
@@ -184,24 +226,29 @@ async function prefetchNextPR(button) {
         `API unavailable (${e.message}) — click will fall back to dashboard scrape`
       )
     });
+  } finally {
+    if (inFlightPrefetch === entry) {
+      inFlightPrefetch = null;
+    }
   }
 }
 
 /**
  * Click handler: prefer the prefetched URL for zero-latency navigation,
- * otherwise defer to goToNextPR which handles the API + fallback dance.
+ * otherwise defer to goToNextPR which handles in-flight reuse + fallback.
  */
 async function handleNextClick(event) {
   const btn = event.currentTarget;
-  if (btn.disabled) return;
+  if (btn.disabled || isNavigating) return;
 
   const cached = btn.dataset.nextHref;
-  if (cached) {
+  if (cached && btn.dataset.prefetchedForUrl === window.location.href) {
+    isNavigating = true;
     window.location.href = cached;
     return;
   }
-  // Loading (race) or error: run the full path. goToNextPR retries the API
-  // and falls back to dashboard scrape if needed.
+  // Loading (race) or error: run the full path. goToNextPR reuses any in-flight
+  // prefetch and falls back to dashboard scrape if needed.
   await goToNextPR();
 }
 
@@ -326,7 +373,7 @@ function getCurrentUserUuid() {
     const data = JSON.parse(meta.dataset.currentUser);
     return data?.uuid || null;
   } catch (e) {
-    console.warn('🛑 Could not parse bb-bootstrap meta:', e);
+    console.info('🛑 Could not parse bb-bootstrap meta:', e);
     return null;
   }
 }
@@ -356,7 +403,7 @@ function getCsrfToken() {
  * Filters: draft=false; my participants entry has role=REVIEWER, !approved,
  * and state is neither 'approved' nor 'changes_requested'.
  */
-async function fetchNextReviewablePRUrl() {
+async function fetchNextReviewablePRUrl(signal) {
   const myUuid = getCurrentUserUuid();
   if (!myUuid) throw new Error('current user uuid not found in bootstrap meta');
 
@@ -386,7 +433,24 @@ async function fetchNextReviewablePRUrl() {
   if (csrf) headers['X-CSRFToken'] = csrf;
 
   console.log(`📡 Fetching review queue: ${url}`);
-  const res = await fetch(url, { credentials: 'include', headers });
+  let res;
+  try {
+    res = await fetch(url, { credentials: 'include', headers, signal });
+  } catch (e) {
+    // Retry once on transient network failures (TypeError: Failed to fetch),
+    // unless the request was aborted or the page is unloading.
+    if (e?.name === 'TypeError' && !isPageUnloading && !signal?.aborted) {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      if (isPageUnloading || signal?.aborted) {
+        const abortErr = new Error('Aborted');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      res = await fetch(url, { credentials: 'include', headers, signal });
+    } else {
+      throw e;
+    }
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
 
   const data = await res.json();
@@ -415,23 +479,46 @@ async function fetchNextReviewablePRUrl() {
  * Primary path: REST API → direct navigation. Fallback: legacy dashboard scrape.
  */
 async function goToNextPR() {
+  if (isNavigating || isPageUnloading) return;
   console.log('🔗 Navigating to next PR...');
 
+  // Reuse a fresh prefetched URL on the injected button (e.g. when triggered from popup).
+  const existingBtn = document.querySelector('[data-pr-automator-next="true"]');
+  if (
+    existingBtn &&
+    existingBtn.dataset.nextHref &&
+    existingBtn.dataset.prefetchedForUrl === window.location.href
+  ) {
+    isNavigating = true;
+    window.location.href = existingBtn.dataset.nextHref;
+    return;
+  }
+
   try {
-    const { href } = await fetchNextReviewablePRUrl();
-    if (href) {
-      window.location.href = href;
+    // Reuse an in-flight prefetch for the current URL instead of firing a duplicate fetch.
+    const result = (inFlightPrefetch && inFlightPrefetch.url === window.location.href)
+      ? await inFlightPrefetch.promise
+      : await fetchNextReviewablePRUrl();
+    if (isPageUnloading || isNavigating) return;
+    if (result && result.href) {
+      isNavigating = true;
+      window.location.href = result.href;
       return;
     }
     // Empty queue — drop the user on the dashboard so they can see "all clear".
     console.log('✅ Review queue empty. Heading to overview.');
+    isNavigating = true;
     window.location.href = CONFIG.REDIRECT_URL;
     return;
   } catch (e) {
-    console.warn(`⚠️ API path failed (${e.message}); falling back to dashboard scrape.`);
+    if (isPageUnloading || isNavigating || e?.name === 'AbortError') {
+      return;
+    }
+    console.info(`⚠️ API path failed (${e.message}); falling back to dashboard scrape.`);
   }
 
   // Fallback: legacy handshake — redirect to overview, then click first PR after load.
+  isNavigating = true;
   sessionStorage.setItem('pr-automator-auto-next', 'true');
   window.location.href = CONFIG.REDIRECT_URL;
 }
@@ -451,7 +538,7 @@ function checkAutoNavigate() {
       window.location.href = link.href;
     })
     .catch(e => {
-      console.error(`❌ Error finding next PR: ${e.message}`);
+      console.info(`❌ Error finding next PR: ${e.message}`);
     });
 }
 
@@ -486,7 +573,7 @@ try {
     });
   }
 } catch (e) {
-  console.warn('Extension context may be invalidated. Please reload the extension.');
+  console.info('Extension context may be invalidated. Please reload the extension.');
 }
 
 // Track if we're currently injecting to prevent overlapping calls
@@ -618,6 +705,7 @@ setInterval(() => {
   const currentUrl = window.location.href;
   if (currentUrl !== lastUrl) {
     lastUrl = currentUrl;
+    isNavigating = false;
     observer.disconnect();
     startObserving();
     const existingBtn = document.querySelector('[data-pr-automator-next="true"]');

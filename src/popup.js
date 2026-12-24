@@ -25,7 +25,7 @@ async function goToNextPR() {
         // Send message to content script to trigger navigation
         await api.tabs.sendMessage(tab.id, { action: 'goToNextPR' });
       } catch (err) {
-        console.error('Error:', err);
+        console.info('Could not reach content script, reloading tab:', err);
         // Fallback: reload the tab to inject the script
         await api.tabs.reload(tab.id);
       }
