@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const PUBLISHER_ID = process.env.CWS_PUBLISHER_ID ?? '736cd4c2-c828-420f-8c3a-6ab5bfbf9797';
-const EXTENSION_ID = process.env.CWS_EXTENSION_ID ?? '';
+const EXTENSION_ID = process.env.CWS_EXTENSION_ID ?? 'mbkgoeikbphhncggamjlgklgjnekgalj';
 const SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
 const API_BASE = 'https://chromewebstore.googleapis.com';
 
