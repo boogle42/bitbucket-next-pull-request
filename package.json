@@ -1,6 +1,6 @@
 {
   "name": "bitbucket-next-pull-request",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Browser extension that adds a Next PR button to Bitbucket pull request pages to jump straight to the next PR awaiting your review.",
   "type": "module",

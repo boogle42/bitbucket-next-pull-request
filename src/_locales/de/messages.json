@@ -19,6 +19,14 @@
     "message": "Nächster PR",
     "description": "Button label in the toolbar popup."
   },
+  "popupSupportPrompt": {
+    "message": "Nützlich?",
+    "description": "Prompt text before the support link in the toolbar popup."
+  },
+  "popupSupportLink": {
+    "message": "Spendier mir einen Donut 🍩",
+    "description": "Link label pointing to the Ko-fi support page in the toolbar popup."
+  },
   "buttonLoadingLabel": {
     "message": "Nächster PR…",
     "description": "Nav button label while fetching the review queue."

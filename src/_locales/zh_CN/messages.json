@@ -19,6 +19,14 @@
     "message": "下一个 PR",
     "description": "Button label in the toolbar popup."
   },
+  "popupSupportPrompt": {
+    "message": "觉得有用？",
+    "description": "Prompt text before the support link in the toolbar popup."
+  },
+  "popupSupportLink": {
+    "message": "请我吃个甜甜圈 🍩",
+    "description": "Link label pointing to the Ko-fi support page in the toolbar popup."
+  },
   "buttonLoadingLabel": {
     "message": "下一个 PR…",
     "description": "Nav button label while fetching the review queue."
