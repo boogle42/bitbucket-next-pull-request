@@ -1,0 +1,727 @@
+<!doctype html>
+<!--
+  Store screenshot scenes for Bitbucket Next Pull Request.
+  Pick a scene with the URL hash: #ready, #clear, #popup, #tile.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bitbucket Next Pull Request demo</title>
+<style>
+  :root {
+    --ds-text: #172b4d;
+    --ds-text-subtle: #44546f;
+    --ds-text-subtlest: #626f86;
+    --ds-border: #dcdfe4;
+    --ds-surface: #ffffff;
+    --ds-surface-raised: #ffffff;
+    --ds-surface-sunken: #f7f8f9;
+    --ds-nav-bg: #ffffff;
+    --ds-nav-border: #dcdfe4;
+    --ds-btn-subtle: #f1f2f4;
+    --ds-btn-subtle-text: #172b4d;
+    --ds-badge-bg: #e9f2ff;
+    --ds-badge-text: #0055cc;
+    --ds-branch-bg: #f1f2f4;
+    --ds-branch-text: #44546f;
+    --ds-diff-add-bg: #dcfff1;
+    --ds-diff-add-num: #baf3db;
+    --ds-diff-add-text: #164b35;
+    --ds-diff-del-bg: #ffeceb;
+    --ds-diff-del-num: #ffd5d2;
+    --ds-diff-del-text: #5d1f1a;
+    --ds-diff-hunk-bg: #f1f2f4;
+    --ds-diff-hunk-text: #626f86;
+    --page: #f1f2f4;
+    --caption-bg: #1f4fd1;
+    --shadow: 0 8px 24px rgba(9, 30, 66, 0.14), 0 0 1px rgba(9, 30, 66, 0.28);
+  }
+  :root[data-color-mode="dark"] {
+    --ds-text: #dee4ea;
+    --ds-text-subtle: #9fadbc;
+    --ds-text-subtlest: #8c9bab;
+    --ds-border: #38414a;
+    --ds-surface: #22272b;
+    --ds-surface-raised: #282e33;
+    --ds-surface-sunken: #1d2125;
+    --ds-nav-bg: #1d2125;
+    --ds-nav-border: #38414a;
+    --ds-btn-subtle: #2c333a;
+    --ds-btn-subtle-text: #dee4ea;
+    --ds-badge-bg: #1c2b41;
+    --ds-badge-text: #85b8ff;
+    --ds-branch-bg: #2c333a;
+    --ds-branch-text: #b6c2cf;
+    --ds-diff-add-bg: #1c3329;
+    --ds-diff-add-num: #164b35;
+    --ds-diff-add-text: #baf3db;
+    --ds-diff-del-bg: #42221f;
+    --ds-diff-del-num: #5d1f1a;
+    --ds-diff-del-text: #ffd5d2;
+    --ds-diff-hunk-bg: #282e33;
+    --ds-diff-hunk-text: #8c9bab;
+    --page: #161a1d;
+    --caption-bg: #1d3a8a;
+    --shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ds-text);
+    background: var(--page);
+    overflow: hidden;
+  }
+
+  /* Top caption banner */
+  .caption {
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 56px;
+    background: var(--caption-bg);
+    color: #fff;
+  }
+  .caption h1 { margin: 0; font-size: 34px; font-weight: 650; letter-spacing: -0.015em; }
+  .caption p { margin: 4px 0 0; font-size: 18px; opacity: 0.88; }
+
+  /* Browser/app frame */
+  .frame {
+    position: relative;
+    margin: 24px 56px 0;
+    height: 656px;
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 4px 16px rgba(9, 30, 66, 0.08);
+    overflow: hidden;
+  }
+
+  /* Bitbucket-style top navigation bar */
+  .topnav {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    background: var(--ds-nav-bg);
+    border-bottom: 1px solid var(--ds-nav-border);
+  }
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--ds-text);
+    margin-right: 6px;
+  }
+  .brand svg { width: 22px; height: 22px; display: block; }
+  .nav-item {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ds-text-subtle);
+    padding: 16px 2px;
+    position: relative;
+    white-space: nowrap;
+  }
+  .nav-item.active {
+    color: #0c66e4;
+    font-weight: 600;
+  }
+  :root[data-color-mode="dark"] .nav-item.active { color: #579dff; }
+  .nav-item.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    border-radius: 2px 2px 0 0;
+    background: currentColor;
+  }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    margin-left: 6px;
+    position: relative;
+  }
+  .bb-create {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 4px;
+    background: #0c66e4;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .next-pr-btn {
+    padding: 7px 16px;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    margin-left: 8px;
+    position: relative;
+  }
+  .next-pr-btn.ready { background: #0052CC; }
+  .next-pr-btn.empty { background: #36B37E; }
+  .next-pr-btn.loading { background: #5E6C84; }
+  .next-pr-btn.error { background: #DE350B; }
+  .next-pr-btn.ring {
+    box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.24), 0 4px 14px rgba(0, 82, 204, 0.28);
+  }
+  .next-pr-btn.ring-green {
+    box-shadow: 0 0 0 3px rgba(54, 179, 126, 0.28), 0 4px 14px rgba(54, 179, 126, 0.28);
+  }
+
+  /* Tooltip under Next PR button */
+  .tooltip {
+    position: absolute;
+    top: 44px;
+    left: 78px;
+    z-index: 20;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #172b4d;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(9, 30, 66, 0.28);
+  }
+  .tooltip::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 48px;
+    width: 10px;
+    height: 10px;
+    background: #172b4d;
+    transform: rotate(45deg);
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ext-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .ext-icon-btn.highlighted {
+    background: rgba(87, 157, 255, 0.18);
+    box-shadow: 0 0 0 2px #579dff;
+  }
+  .ext-icon-btn img { width: 22px; height: 22px; display: block; border-radius: 4px; }
+  .search-pill {
+    width: 180px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--ds-border);
+    background: var(--ds-surface-sunken);
+    color: var(--ds-text-subtlest);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+  }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5e4db2, #1868db);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Toolbar popup anchored under extension icon */
+  .popup-card {
+    position: absolute;
+    top: 52px;
+    right: 16px;
+    width: 230px;
+    padding: 16px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #172b4d;
+    border: 1px solid #dcdfe4;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 1px rgba(255, 255, 255, 0.2);
+    z-index: 30;
+  }
+  .popup-card::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: 55px;
+    width: 11px;
+    height: 11px;
+    background: #ffffff;
+    border-left: 1px solid #dcdfe4;
+    border-top: 1px solid #dcdfe4;
+    transform: rotate(45deg);
+  }
+  .popup-card h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #172b4d;
+  }
+  .popup-card .popup-btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 4px;
+    background: #0052CC;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* PR content area */
+  .pr-body {
+    padding: 24px 36px 0;
+  }
+  .breadcrumb {
+    font-size: 13px;
+    color: var(--ds-text-subtlest);
+    margin-bottom: 10px;
+  }
+  .breadcrumb span { color: var(--ds-text-subtle); }
+  .pr-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 16px;
+  }
+  .pr-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .pr-title {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--ds-text);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .pill.open { background: var(--ds-badge-bg); color: var(--ds-badge-text); }
+  .pill.approved { background: #dcfff1; color: #164b35; }
+  .branches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ds-text-subtle);
+  }
+  .branch-chip {
+    font: 12px/1.4 ui-monospace, Menlo, monospace;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--ds-branch-bg);
+    color: var(--ds-branch-text);
+  }
+  .pr-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .action-btn {
+    padding: 7px 14px;
+    border-radius: 4px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--ds-btn-subtle);
+    color: var(--ds-btn-subtle-text);
+    white-space: nowrap;
+  }
+  .action-btn.primary { background: #0c66e4; color: #fff; }
+  .action-btn.approved-btn { background: #dcfff1; color: #164b35; border: 1px solid #7ee2b8; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid var(--ds-border);
+    margin-bottom: 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ds-text-subtle);
+  }
+  .tab { padding: 8px 0 10px; position: relative; }
+  .tab.active { color: #0c66e4; font-weight: 600; }
+  :root[data-color-mode="dark"] .tab.active { color: #579dff; }
+  .tab.active::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 2px;
+    background: currentColor;
+  }
+
+  /* Diff box */
+  .diff-card {
+    border: 1px solid var(--ds-border);
+    border-radius: 6px;
+    overflow: hidden;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .diff-header {
+    padding: 8px 14px;
+    background: var(--ds-surface-sunken);
+    border-bottom: 1px solid var(--ds-border);
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    color: var(--ds-text);
+  }
+  .diff-stats { font-weight: 600; }
+  .diff-stats .add { color: #1f845a; margin-right: 8px; }
+  .diff-stats .del { color: #c9372c; }
+  :root[data-color-mode="dark"] .diff-stats .add { color: #4bce97; }
+  :root[data-color-mode="dark"] .diff-stats .del { color: #f87168; }
+  .diff-line {
+    display: grid;
+    grid-template-columns: 44px 44px 1fr;
+    white-space: pre;
+  }
+  .diff-line .ln {
+    padding: 0 8px;
+    text-align: right;
+    color: var(--ds-text-subtlest);
+    background: var(--ds-surface-sunken);
+    user-select: none;
+  }
+  .diff-line .code { padding: 0 12px; color: var(--ds-text); }
+  .diff-line.hunk .ln, .diff-line.hunk .code {
+    background: var(--ds-diff-hunk-bg);
+    color: var(--ds-diff-hunk-text);
+  }
+  .diff-line.add .ln { background: var(--ds-diff-add-num); color: var(--ds-diff-add-text); }
+  .diff-line.add .code { background: var(--ds-diff-add-bg); color: var(--ds-diff-add-text); }
+  .diff-line.del .ln { background: var(--ds-diff-del-num); color: var(--ds-diff-del-text); }
+  .diff-line.del .code { background: var(--ds-diff-del-bg); color: var(--ds-diff-del-text); }
+
+  /* Floating status legend card (#clear) */
+  .legend-card {
+    position: absolute;
+    right: 36px;
+    bottom: 28px;
+    width: 510px;
+    padding: 18px 20px;
+    border-radius: 10px;
+    background: var(--ds-surface-raised);
+    border: 1px solid var(--ds-border);
+    box-shadow: var(--shadow);
+  }
+  .legend-card h4 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--ds-text-subtle);
+  }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--ds-text-subtle);
+    white-space: nowrap;
+  }
+  .mini-btn {
+    padding: 5px 10px;
+    border-radius: 4px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Localization strip (#popup) */
+  .i18n-card {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    bottom: 24px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: var(--ds-surface-raised);
+    border: 1px solid var(--ds-border);
+    box-shadow: var(--shadow);
+  }
+  .i18n-card h4 {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ds-text-subtle);
+  }
+  .i18n-row {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .i18n-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px 4px 5px;
+    border-radius: 6px;
+    background: var(--ds-surface-sunken);
+    border: 1px solid var(--ds-border);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ds-text);
+    white-space: nowrap;
+  }
+  .i18n-code {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: #0052CC;
+    color: #fff;
+  }
+
+  /* Promo tile, 440x280 */
+  .tile {
+    width: 440px;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 28px;
+    background: linear-gradient(135deg, #1f4fd1, #5b2bd1);
+    color: #fff;
+  }
+  .tile img { width: 96px; height: 96px; flex-shrink: 0; }
+  .tile h1 { margin: 0; font-size: 28px; line-height: 1.12; font-weight: 700; }
+  .tile p { margin: 8px 0 0; font-size: 14.5px; opacity: 0.92; line-height: 1.38; }
+</style>
+</head>
+<body>
+<script>
+  const BITBUCKET_LOGO = `
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M2.65 3C2.29 3 2 3.3 2 3.66c0 .04 0 .08.01.12l2.73 16.57c.07.42.43.73.86.73h13.09c.32 0 .59-.23.64-.55l2.73-16.75c.06-.36-.18-.7-.54-.76A.66.66 0 0 0 21.41 3H2.65Zm11.79 11.98H9.62L8.32 8.21h7.36l-1.24 6.77Z" fill="#2684FF"/>
+    </svg>`;
+
+  const DIFF_HTML = `
+    <div class="diff-card">
+      <div class="diff-header">
+        <span>src/webhooks/retry.ts</span>
+        <span class="diff-stats"><span class="add">+14</span><span class="del">-4</span></span>
+      </div>
+      <div class="diff-line hunk"><span class="ln">...</span><span class="ln">...</span><span class="code">@@ -18,10 +18,20 @@ export async function deliverWebhook(event: WebhookEvent) {</span></div>
+      <div class="diff-line"><span class="ln">18</span><span class="ln">18</span><span class="code">  const maxAttempts = event.maxAttempts ?? 5;</span></div>
+      <div class="diff-line del"><span class="ln">19</span><span class="ln"></span><span class="code">- const delayMs = 2000;</span></div>
+      <div class="diff-line add"><span class="ln"></span><span class="ln">19</span><span class="code">+ const baseDelayMs = 1000;</span></div>
+      <div class="diff-line add"><span class="ln"></span><span class="ln">20</span><span class="code">+ const maxDelayMs = 60_000;</span></div>
+      <div class="diff-line"><span class="ln">20</span><span class="ln">21</span><span class="code"></span></div>
+      <div class="diff-line"><span class="ln">21</span><span class="ln">22</span><span class="code">  for (let attempt = 1; attempt &lt;= maxAttempts; attempt++) {</span></div>
+      <div class="diff-line"><span class="ln">22</span><span class="ln">23</span><span class="code">    const ok = await sendRequest(event.targetUrl, event.payload);</span></div>
+      <div class="diff-line"><span class="ln">23</span><span class="ln">24</span><span class="code">    if (ok) return { delivered: true, attempts: attempt };</span></div>
+      <div class="diff-line del"><span class="ln">24</span><span class="ln"></span><span class="code">-   await sleep(delayMs);</span></div>
+      <div class="diff-line add"><span class="ln"></span><span class="ln">25</span><span class="code">+   const expDelay = Math.min(baseDelayMs * 2 ** (attempt - 1), maxDelayMs);</span></div>
+      <div class="diff-line add"><span class="ln"></span><span class="ln">26</span><span class="code">+   const jitter = Math.floor(Math.random() * 250);</span></div>
+      <div class="diff-line add"><span class="ln"></span><span class="ln">27</span><span class="code">+   await sleep(expDelay + jitter);</span></div>
+      <div class="diff-line"><span class="ln">25</span><span class="ln">28</span><span class="code">  }</span></div>
+    </div>`;
+
+  const I18N_CHIPS = [
+    ['EN', 'Next PR → (3)'],
+    ['FR', 'PR suivante → (3)'],
+    ['ES', 'Siguiente PR → (3)'],
+    ['DE', 'Nächster PR → (3)'],
+    ['PT-BR', 'Próximo PR → (3)'],
+    ['JA', '次のPR → (3)'],
+    ['ZH-CN', '下一个 PR → (3)'],
+  ];
+
+  const scene = location.hash.slice(1) || 'ready';
+
+  if (scene === 'tile') {
+    document.body.innerHTML = `
+      <div class="tile">
+        <img src="../src/icons/icon128.png" alt="">
+        <div>
+          <h1>Bitbucket Next PR</h1>
+          <p>Jump straight to the next pull request awaiting your review</p>
+        </div>
+      </div>`;
+  } else {
+    const isDark = scene === 'popup';
+    if (isDark) document.documentElement.dataset.colorMode = 'dark';
+
+    const config = {
+      ready: {
+        h1: 'Jump straight to your next Bitbucket PR',
+        sub: 'Adds a Next PR button right next to Create with your live review queue count.',
+        btnClass: 'ready ring',
+        btnText: 'Next PR → (4)',
+        tooltip: '4 PRs to review. Next: https://bitbucket.org/acme-cloud/payments-api/pull-requests/412',
+        pillClass: 'open',
+        pillText: 'Open',
+        approveBtn: '<div class="action-btn primary">Approve</div>',
+        prId: '#408',
+        prTitle: 'Add exponential backoff for webhook retries',
+      },
+      clear: {
+        h1: 'Know instantly when your review queue is clear',
+        sub: 'Updates automatically on every PR and turns green when nothing awaits your approval.',
+        btnClass: 'empty ring-green',
+        btnText: '✓ All clear',
+        pillClass: 'approved',
+        pillText: '✓ Approved',
+        approveBtn: '<div class="action-btn approved-btn">✓ Approved</div>',
+        prId: '#412',
+        prTitle: 'Add exponential backoff for webhook retries',
+      },
+      popup: {
+        h1: 'Toolbar popup & localized in 7 languages',
+        sub: 'Jump to your next PR from any tab. Built-in i18n for EN, FR, ES, DE, PT-BR, JA & ZH-CN.',
+        btnClass: 'ready',
+        btnText: 'Next PR → (3)',
+        pillClass: 'open',
+        pillText: 'Open',
+        approveBtn: '<div class="action-btn primary">Approve</div>',
+        prId: '#409',
+        prTitle: 'Add exponential backoff for webhook retries',
+      },
+    }[scene];
+
+    document.body.innerHTML = `
+      <div class="caption">
+        <h1>${config.h1}</h1>
+        <p>${config.sub}</p>
+      </div>
+      <div class="frame">
+        <div class="topnav">
+          <div class="nav-left">
+            <div class="brand">${BITBUCKET_LOGO}<span>Bitbucket</span></div>
+            <div class="nav-item">Your work</div>
+            <div class="nav-item">Repositories</div>
+            <div class="nav-item active">Pull requests</div>
+            <div class="nav-actions">
+              <button class="bb-create">Create</button>
+              <button class="next-pr-btn ${config.btnClass}">${config.btnText}</button>
+              ${config.tooltip ? `<div class="tooltip">${config.tooltip}</div>` : ''}
+            </div>
+          </div>
+          <div class="nav-right">
+            <div class="search-pill">Search</div>
+            <div class="ext-icon-btn ${scene === 'popup' ? 'highlighted' : ''}">
+              <img src="../src/icons/icon128.png" alt="">
+            </div>
+            <div class="avatar">JG</div>
+          </div>
+        </div>
+
+        ${scene === 'popup' ? `
+          <div class="popup-card">
+            <h3>Bitbucket Next PR</h3>
+            <div class="popup-btn">Next PR</div>
+          </div>` : ''}
+
+        <div class="pr-body">
+          <div class="breadcrumb">acme-cloud / payments-api / Pull requests / <span>${config.prId}</span></div>
+          <div class="pr-header">
+            <div>
+              <div class="pr-title-row">
+                <h2 class="pr-title">${config.prTitle}</h2>
+                <span class="pill ${config.pillClass}">${config.pillText}</span>
+              </div>
+              <div class="branches">
+                <span class="branch-chip">feat/webhook-backoff</span>
+                <span>→</span>
+                <span class="branch-chip">main</span>
+                <span>· updated 12 min ago</span>
+              </div>
+            </div>
+            <div class="pr-actions">
+              ${config.approveBtn}
+              <div class="action-btn">Request changes</div>
+              <div class="action-btn">Merge</div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <div class="tab">Overview</div>
+            <div class="tab active">Files changed (3)</div>
+            <div class="tab">Commits (2)</div>
+            <div class="tab">Pipelines</div>
+          </div>
+
+          ${DIFF_HTML}
+        </div>
+
+        ${scene === 'clear' ? `
+          <div class="legend-card">
+            <h4>Button states at a glance</h4>
+            <div class="legend-grid">
+              <div class="legend-item"><span class="mini-btn" style="background:#5E6C84">Next PR…</span><span>Fetching queue</span></div>
+              <div class="legend-item"><span class="mini-btn" style="background:#0052CC">Next PR → (4)</span><span>Ready with count</span></div>
+              <div class="legend-item"><span class="mini-btn" style="background:#36B37E">✓ All clear</span><span>Queue is empty</span></div>
+              <div class="legend-item"><span class="mini-btn" style="background:#DE350B">Next PR ⚠</span><span>Fallback mode</span></div>
+            </div>
+          </div>` : ''}
+
+        ${scene === 'popup' ? `
+          <div class="i18n-card">
+            <h4>Localized in 7 languages</h4>
+            <div class="i18n-row">
+              ${I18N_CHIPS.map(([code, label]) => `<div class="i18n-chip"><span class="i18n-code">${code}</span><span>${label}</span></div>`).join('')}
+            </div>
+          </div>` : ''}
+      </div>`;
+  }
+</script>
+</body>
+</html>

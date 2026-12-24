@@ -32,7 +32,7 @@ npm run package   # zips builds into store/out/
 2. `npm run package` writes:
    - `store/out/bitbucket-next-pull-request-<version>-chrome.zip` (Chrome Web Store)
    - `store/out/bitbucket-next-pull-request-<version>-firefox.zip` (Firefox Add-ons / AMO)
-   Listing text and reviewer notes are in `store/listing.md`.
+   `npm run store:images` regenerates the listing images in `store/out/`; the listing text and reviewer notes are in `store/listing.md`.
 3. Upload to the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole) or [Firefox Add-on Developer Hub](https://addons.mozilla.org/developers/).
    - **Chrome CLI (API v2):** `npm run cws:status`, `npm run cws:upload`, `npm run cws:publish` (uses `~/.sidehustle/google-chrome-web-store.json` and `CWS_EXTENSION_ID` once the initial draft item exists).
    - **Firefox CLI (AMO API v5):** `npm run amo:sync` syncs localized listing metadata and privacy policy from `src/_locales/`, `store/listing.md`, and `PRIVACY.md`; `npm run amo:publish` uploads and submits a new listed version (uses `~/.sidehustle/mozilla.credentials`).

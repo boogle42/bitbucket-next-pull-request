@@ -10,6 +10,7 @@
     "build:chrome": "node scripts/build.mjs chrome",
     "build:firefox": "node scripts/build.mjs firefox",
     "icons": "node scripts/icons.mjs",
+    "store:images": "bash scripts/store-images.sh",
     "test": "node --test test/",
     "package": "npm run build && node scripts/package.mjs",
     "package:chrome": "npm run build:chrome && node scripts/package.mjs chrome",

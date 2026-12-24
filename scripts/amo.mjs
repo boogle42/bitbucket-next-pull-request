@@ -27,8 +27,20 @@ const LOCALE_MAP = {
   zh_CN: 'zh-CN',
 };
 
-// Add screenshot files placed in store/out/ here to sync previews on AMO.
-const PREVIEWS = [];
+const PREVIEWS = [
+  {
+    file: '1-next-pr-button.png',
+    caption: 'Adds a Next PR button with live review count next to Create on Bitbucket PR pages',
+  },
+  {
+    file: '2-all-clear.png',
+    caption: 'Shows live queue status and turns green (All clear) once no PRs await your approval',
+  },
+  {
+    file: '3-toolbar-i18n.png',
+    caption: 'Toolbar popup for jumping from any tab, localized in 7 languages',
+  },
+];
 
 function parseCredentialsFile(filePath) {
   const vars = {};

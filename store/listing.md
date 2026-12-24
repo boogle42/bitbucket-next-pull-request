@@ -41,8 +41,11 @@ Not affiliated with or endorsed by Atlassian. Bitbucket is a trademark of Atlass
 
 | Slot | File |
 |---|---|
-| Store icon (128×128) | `src/icons/icon128.png` |
-| Screenshots (1280×800) | Place captures in `store/out/` |
+| Store icon (128×128) | `store/out/store-icon-128.png` |
+| Screenshots (1280×800) | `store/out/1-next-pr-button.png`, `2-all-clear.png`, `3-toolbar-i18n.png` |
+| Small promo tile (440×280) | `store/out/promo-tile-440x280.png` |
+
+Regenerate all store images with `npm run store:images` (`scripts/store-images.sh`).
 
 **Homepage URL:** https://github.com/boogle42/bitbucket-next-pull-request
 
