@@ -2,6 +2,8 @@
 
 A lightweight browser extension for Chrome and Firefox (plus other Chromium browsers) that adds a **Next PR →** button to Bitbucket Cloud pull request pages so you can jump straight to the next pull request awaiting your review.
 
+**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/mbkgoeikbphhncggamjlgklgjnekgalj) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/bitbucket-next-pull-request/)
+
 ## What It Does
 
 - **Top nav button across Bitbucket workspace pages:** Injects a button next to Bitbucket's **Create** button on the workspace overview/home page, repositories, PR lists, and PR detail pages showing the current state of your review queue:
